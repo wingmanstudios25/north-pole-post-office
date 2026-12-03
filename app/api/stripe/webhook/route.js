@@ -14,7 +14,7 @@ export async function POST(req) {
   if (event.type === "checkout.session.completed") {
     const session = event.data.object, order = fromMetadata(session.metadata), to = session.customer_details?.email;
     const packs = packsOf(session.metadata);
-    if (packs.length && to) await sendPackEmail(packs, session.id, to, siteUrl());
+    if (packs.length && !order && to) await sendPackEmail(packs, session.id, to, siteUrl());
     if (order?.voice) after(() => Promise.allSettled(order.children.flatMap((_, c) => order.letters.map((k) => getOrMakeVoice(order, c, k)))));
     if (order && to) await sendOrderEmail(order, session.id, to, siteUrl());
   }

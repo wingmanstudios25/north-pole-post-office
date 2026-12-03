@@ -12,7 +12,7 @@ export async function POST(req) {
     const session = await s.checkout.sessions.retrieve(sid); const order = fromMetadata(session.metadata);
     const email0 = (typeof to === "string" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) ? to : session.customer_details?.email;
     const pk = packsOf(session.metadata);
-    if (pk.length && settled(session)) { const out = await sendPackEmail(pk, sid, email0, siteUrl()); return NextResponse.json({ ...out, to: email0 }, { status: out.ok ? 200 : 502 }); }
+    if (pk.length && !order && settled(session)) { const out = await sendPackEmail(pk, sid, email0, siteUrl()); return NextResponse.json({ ...out, to: email0 }, { status: out.ok ? 200 : 502 }); }
     if (!order || !settled(session)) return NextResponse.json({ ok: false, reason: "That order has not been paid." }, { status: 400 });
     const email = (typeof to === "string" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) ? to : session.customer_details?.email;
     const out = await sendOrderEmail(order, sid, email, siteUrl());
