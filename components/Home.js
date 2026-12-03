@@ -32,6 +32,9 @@ export default function Home() {
   const openEnvelope = () => { if (opened) return; const quick = matchMedia("(prefers-reduced-motion: reduce)").matches; setOpened(1); timers.current = [setTimeout(() => setOpened(2), quick ? 10 : 800), setTimeout(() => setOpened(3), quick ? 20 : 1350)]; };
   const closeEnvelope = () => { timers.current.forEach(clearTimeout); setOpened(0); };
   useEffect(() => { if (opened !== 3) return; const k = (e) => e.key === "Escape" && closeEnvelope(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [opened]);
+  const hello = useRef(null);
+  const [speaking, setSpeaking] = useState(false), [heard, setHeard] = useState(false);
+  const sayHello = () => { const a = hello.current; if (!a) return; if (a.paused) { setHeard(false); a.play().catch(() => setSpeaking(false)); } else a.pause(); };
   const stack = useRef(null);
   const tilt = (e) => { const el = stack.current; if (!el) return; const r = el.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; el.style.setProperty("--rx", (-y * 5).toFixed(2) + "deg"); el.style.setProperty("--ry", (x * 7).toFixed(2) + "deg"); };
   const rest = () => { stack.current?.style.setProperty("--rx", "0deg"); stack.current?.style.setProperty("--ry", "0deg"); };
@@ -48,11 +51,17 @@ export default function Home() {
             <div>
               <h1>A real letter from Father Christmas, written to your child.</h1>
               <p className="lead">He knows their name, their town and the thing they worked hardest at this year. Stamped at the North Pole, sealed in wax, and read aloud by the man himself.</p>
+              <button type="button" className={"hello" + (speaking ? " on" : "")} onClick={sayHello} aria-pressed={speaking}>
+                <span className="hello-icon" aria-hidden="true">{speaking ? <svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg> : <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" /></svg>}</span>
+                <span>{speaking ? "Father Christmas is speaking…" : heard ? "Hear his message again" : "Hear a message from Father Christmas"}</span>
+                <span className="bars" aria-hidden="true"><i /><i /><i /><i /></span>
+              </button>
+              <audio ref={hello} src="/audio/santa-hello.mp3" preload="none" onPlay={() => setSpeaking(true)} onPause={() => setSpeaking(false)} onEnded={() => { setSpeaking(false); setHeard(true); }} />
               <form className="who" onSubmit={(e) => { e.preventDefault(); location.href = orderHref; }}>
                 <label htmlFor="who">Who is the letter for?</label>
                 <div className="who-row">
                   <input id="who" type="text" maxLength={24} autoComplete="off" placeholder="Type their first name" value={name} onChange={(e) => setName(e.target.value)} />
-                  <button className="btn">{clean ? `Write ${clean}’s letter` : "Write their letter"}</button>
+                  <button className={"btn" + (heard ? " glow" : "")}>{clean ? `Write ${clean}’s letter` : "Write their letter"}</button>
                 </div>
                 <p className="hint">Watch the envelope as you type.</p>
                 <ul className="promises"><li>Delivered the moment you pay</li><li>Secure payment by Stripe</li></ul>
